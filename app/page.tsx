@@ -1,147 +1,168 @@
-import Countdown from "@/components/Countdown";
-import GuestTable from "@/components/GuestTable";
-import { EVENT, GUESTS, stats } from "@/lib/guests";
+"use client";
+
+import { useRef, useEffect, useState } from "react";
+import Link from "next/link";
+import { api } from "@/lib/client";
 
 export default function Page() {
-  const s = stats(GUESTS);
-  const depts = ["CSc", "ISY", "SWE", "IT"] as const;
-  const feed = GUESTS.slice(0, 5);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [hasRsvp, setHasRsvp] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    setReducedMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    api<{ rsvp: unknown }>("/api/me")
+      .then((data) => { if (alive && data.rsvp) setHasRsvp(true); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  function initParticles(canvas: HTMLCanvasElement) {
+    const ctx = canvas.getContext("2d", { alpha: true, desynchronized: true })!;
+
+    let raf = 0;
+    let w = 0, h = 0;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const particles: Array<{x:number;y:number;r:number;vx:number;vy:number;a:number;life:number}> = [];
+
+    function resize() {
+      w = canvas.width = Math.floor(window.innerWidth * dpr);
+      h = canvas.height = Math.floor(window.innerHeight * dpr);
+      canvas.style.width = window.innerWidth + "px";
+      canvas.style.height = window.innerHeight + "px";
+    }
+
+    function spawn() {
+      if (particles.length < 50 && Math.random() < 0.3) {
+        const side = Math.floor(Math.random() * 4);
+        let x, y, vx, vy;
+        const margin = 80 * dpr;
+        if (side === 0) { x = Math.random() * w; y = -margin; vx = (Math.random()-0.5)*0.2; vy = Math.random()*0.15+0.03; }
+        else if (side === 1) { x = w + margin; y = Math.random() * h; vx = -(Math.random()*0.15+0.03); vy = (Math.random()-0.5)*0.2; }
+        else if (side === 2) { x = Math.random() * w; y = h + margin; vx = (Math.random()-0.5)*0.2; vy = -(Math.random()*0.15+0.03); }
+        else { x = -margin; y = Math.random() * h; vx = Math.random()*0.15+0.03; vy = (Math.random()-0.5)*0.2; }
+        particles.push({
+          x, y, r: (Math.random()*1+0.3)*dpr,
+          vx: vx*dpr, vy: vy*dpr,
+          a: Math.random()*0.1+0.02,
+          life: 0
+        });
+      }
+    }
+
+    function tick() {
+      ctx.clearRect(0, 0, w, h);
+      spawn();
+
+      const cx = w/2, cy = h/2;
+      const maxDist = Math.hypot(w, h) * 0.5;
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life += 0.005;
+
+        const dx = p.x - cx, dy = p.y - cy;
+        const dist = Math.hypot(dx, dy);
+        const influence = Math.max(0, 1 - dist / maxDist);
+
+        p.vx -= dx * 0.000015 * influence;
+        p.vy -= dy * 0.000015 * influence;
+
+        const alpha = p.a * (0.3 + 0.5 * influence) * (1 - p.life);
+        if (alpha <= 0.01 || p.life >= 1 || p.x < -40*dpr || p.x > w+40*dpr || p.y < -40*dpr || p.y > h+40*dpr) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * (0.7 + 0.3 * influence), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(110, 198, 144, ${alpha})`;
+        ctx.fill();
+      }
+
+      raf = requestAnimationFrame(tick);
+    }
+
+    resize();
+    tick();
+
+    window.addEventListener("resize", resize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+    };
+  }
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || reducedMotion) return;
+    return initParticles(canvas);
+  }, [reducedMotion]);
 
   return (
-    <div className="shell">
-      <div className="scan" aria-hidden />
+    <main className="page">
+      <div className="atmos atmos-1" aria-hidden />
+      <div className="atmos atmos-2" aria-hidden />
+      <div className="atmos atmos-3" aria-hidden />
 
-      <header className="topbar">
-        <div className="brand">
-          <span className="lambda">λ</span>
-          <div>
-            <div className="brand-name">BLACK MESA // RSVP</div>
-            <div className="brand-sub">Haramaya University · CS &amp; IS</div>
+      {mounted && !reducedMotion && (
+        <canvas ref={canvasRef} className="particles" aria-hidden />
+      )}
+
+      <div className="vignette" aria-hidden />
+      <div className="grain" aria-hidden />
+
+      <div className="hero-shell">
+        <div className="hero-card">
+          <div className="logo-wrap">
+            <img
+              src="/logo.png"
+              alt="Haramaya University"
+              width={200}
+              height={200}
+              className="logo"
+            />
           </div>
-        </div>
-        <div className="topbar-right">
-          <span className="live"><i /> LIVE</span>
-          <a className="btn btn-primary" href={EVENT.bot} target="_blank" rel="noreferrer">
-            Open the bot
-          </a>
-        </div>
-      </header>
 
-      <section className="hero">
-        <div className="hero-left">
-          <p className="kicker">Anomalous materials division presents</p>
-          <h1>
-            HALF<span className="dash">—</span>LIFE
-            <span className="hero-sub">{EVENT.subtitle}</span>
-          </h1>
-          <p className="hero-copy">
-            One transmission. One response. Confirm your seat before the resonance cascade hits the
-            exam schedule.
+          <p className="eyebrow">
+            <span>Haramaya University</span>
+            <span className="rule" aria-hidden />
+            <span>Csc &amp; ISy</span>
           </p>
-          <div className="hero-meta">
-            <div>
+
+          <h1 className="title">
+            <span className="main">Half&nbsp;Life</span>
+            <span className="sub">Joint Half Life Event</span>
+          </h1>
+
+          <div className="meta-row">
+            <div className="meta-item">
               <span className="meta-label">Date</span>
-              <span className="meta-value">
-                {new Date(EVENT.date).toLocaleDateString("en-GB", {
-                  weekday: "short",
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                })}
-                {" · "}
-                {new Date(EVENT.date).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
-              </span>
+              <span className="meta-value">TBD</span>
             </div>
-            <div>
+            <div className="meta-divider" aria-hidden />
+            <div className="meta-item">
               <span className="meta-label">Venue</span>
-              <span className="meta-value">{EVENT.venue}</span>
+              <span className="meta-value">TBD</span>
             </div>
           </div>
+
+          <Link className="rsvp-btn" href="/rsvp">
+            {hasRsvp ? "View Your RSVP" : "RSVP Now"}
+          </Link>
+
+          <p className="meta">{hasRsvp ? "You're already in" : "Opens in Haramaya Access Bot"}</p>
         </div>
-
-        <div className="hero-right">
-          <span className="meta-label">Transmission in</span>
-          <Countdown date={EVENT.date} />
-          <div className="capacity">
-            <div className="capacity-top">
-              <span>Hall capacity</span>
-              <span>
-                <b>{s.headcount}</b> / {EVENT.capacity}
-              </span>
-            </div>
-            <div className="bar">
-              <span style={{ width: `${Math.min(100, s.fill)}%` }} />
-            </div>
-            <div className="capacity-foot">{s.fill}% of seats claimed</div>
-          </div>
-        </div>
-      </section>
-
-      <section className="stats">
-        <Stat label="Confirmed" value={s.yes} tone="yes" sub={`${s.headcount} seats incl. +1s`} />
-        <Stat label="No reply" value={s.pending} tone="pending" sub="bot will nudge" />
-        <Stat label="Maybe" value={s.maybe} tone="maybe" sub="needs a follow-up" />
-        <Stat label="Declined" value={s.no} tone="no" sub="removed from headcount" />
-      </section>
-
-      <div className="grid">
-        <GuestTable guests={GUESTS} />
-
-        <aside className="side">
-          <section className="panel">
-            <div className="panel-head"><h2>By department</h2></div>
-            <ul className="dept-list">
-              {depts.map((d) => {
-                const n = GUESTS.filter((g) => g.dept === d).length;
-                const pct = Math.round((n / GUESTS.length) * 100);
-                return (
-                  <li key={d}>
-                    <span className="dept">{d}</span>
-                    <span className="dept-bar"><i style={{ width: `${pct}%` }} /></span>
-                    <span className="muted">{n}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-
-          <section className="panel">
-            <div className="panel-head"><h2>Last transmissions</h2></div>
-            <ul className="feed">
-              {feed.map((g) => (
-                <li key={g.id}>
-                  <span className={`dot dot-${g.status}`} />
-                  <div>
-                    <div className="feed-name">{g.name}</div>
-                    <div className="feed-sub">{LABEL(g.status)} · {g.at}</div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </aside>
       </div>
-
-      <footer className="foot">
-        <span>RSVP bot · <code>/start</code> → student ID → confirm identity → respond</span>
-        <span className="muted">demo data · UI preview</span>
-      </footer>
-    </div>
-  );
-}
-
-const LABELS: Record<string, string> = { yes: "Confirmed", no: "Declined", maybe: "Maybe", pending: "No reply" };
-
-function LABEL(status: string) {
-  return LABELS[status] ?? status;
-}
-
-function Stat({ label, value, sub, tone }: { label: string; value: number; sub: string; tone: string }) {
-  return (
-    <div className={`stat stat-${tone}`}>
-      <span className="stat-label">{label}</span>
-      <span className="stat-value">{String(value).padStart(2, "0")}</span>
-      <span className="stat-sub">{sub}</span>
-    </div>
+    </main>
   );
 }

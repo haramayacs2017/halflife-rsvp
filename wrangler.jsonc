@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "halflife-rsvp",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-16",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "halflife-rsvp"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "halflife-rsvp-db",
+      "database_id": "3e1ce699-0b2e-4abf-baa4-85c44a933c39"
+    }
+  ],
+  "vars": {
+    "ADMIN_TELEGRAM_IDS": "6941320246"
+  }
+}

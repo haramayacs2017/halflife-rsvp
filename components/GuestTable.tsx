@@ -59,6 +59,8 @@ export default function GuestTable({ guests: initial }: { guests: Guest[] }) {
         <h2>Guest manifest</h2>
         <div className="table-tools">
           <input
+            id="guest-search"
+            name="q"
             className="search"
             placeholder="Search name, dept, @handle…"
             value={q}

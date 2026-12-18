@@ -15,3 +15,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## User Rules — ALWAYS FOLLOW
+
+- **Answer every user question directly in plain text; never ignore or deflect.**
+- **Do exactly what the user says; no side tasks, no initiative, no "helpful" extras.**
+- **Never take or view screenshots; no visual verification via screenshots.**
+- **Follow Apple HIG × Material Design rules from now on.**
+- **RSVP button must stay in-app (the web app itself runs inside the Telegram bot) — never link to the bot.**
+- **User flow: tap RSVP → enter student ID → look up via hu-lookup → if found, confirm name; if not found, enter name + department + section → continue to real RSVP page → Telegram account saved as a persistent app account for future events.**
+- **Dev server must be run on localhost; user views it in their own Chrome.**
+- **ALWAYS INTERRUPT ANYTHING YOU ARE DOING AND RESPOND TO THE USER IMMEDIATELY. THE USER IS THE PRIORITY.**
+- **FOLLOW THE RULE. DO NOT IGNORE ME. ANSWER ME ALWAYS.**
